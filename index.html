@@ -21,11 +21,12 @@
     color: #fff6f0;
   }
 
-  canvas {
+    canvas {
     display: block;
     width: 100%;
     height: 100%;
     cursor: pointer;
+    touch-action: none;
   }
 
   .top-bar {
@@ -613,6 +614,75 @@ canvas.addEventListener('mousedown', (e) => {
     updateCloudCounter();
   }
 });
+function handleTouchInteraction(clientX, clientY, isTap) {
+  if (lamb.state !== 'flying' || isNoteOpen) return;
+  lamb.targetX = clientX;
+  lamb.targetY = clientY;
+  if (Math.abs(clientX - lamb.x) > 4) {
+    lamb.facing = clientX >= lamb.x ? 1 : -1;
+  }
+
+  if (isTap) {
+    lamb.waveTimer = 0.45;
+    for (let i = 0; i < 12; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * 2.5;
+      particles.push({
+        x: lamb.x + lamb.facing * 28,
+        y: lamb.y + 8,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        size: 3 + Math.random() * 4,
+        color: '#ffe6d6'
+      });
+    }
+
+    let closest = null;
+    let minDist = 115;
+    for (const c of clouds) {
+      if (c.dispersing) continue;
+      const d = Math.hypot(c.x - lamb.x, c.y - lamb.y);
+      if (d < minDist) {
+        minDist = d;
+        closest = c;
+      }
+    }
+
+    if (closest) {
+      closest.dispersing = true;
+      for (let i = 0; i < 18; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 0.8 + Math.random() * 2.2;
+        particles.push({
+          x: closest.x,
+          y: closest.y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          alpha: 0.9,
+          size: 8 + Math.random() * 12,
+          color: '#f7ebf2'
+        });
+      }
+      showRandomNote();
+      updateCloudCounter();
+    }
+  }
+}
+
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (e.touches.length > 0) {
+    handleTouchInteraction(e.touches[0].clientX, e.touches[0].clientY, true);
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (e.touches.length > 0) {
+    handleTouchInteraction(e.touches[0].clientX, e.touches[0].clientY, false);
+  }
+}, { passive: false });
 
 function showRandomNote() {
   let available = NOTES.map((_, idx) => idx).filter(idx => !usedNoteIndices.includes(idx));
